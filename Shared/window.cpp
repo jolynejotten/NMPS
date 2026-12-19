@@ -1,67 +1,86 @@
+#pragma once
+
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <vector>
+#include <functional>
 
 // ###
 // Platform Globals
 // ###
 static bool running = true;
 static HWND window = NULL;
-static void (*button_callback)() = nullptr;
 
-void platform_set_button_callback(void (*callback)()) {
-    button_callback = callback;
+// Buttons created by the program. Button id = BUTTON_ID_BASE + index.
+static const int BUTTON_ID_BASE = 1000;
+static std::vector<std::function<void()>> g_buttonCallbacks;
+
+// Old single-button API, kept so older programs keep working
+static void (*g_buttonCallback)() = nullptr;
+
+void platform_set_button_callback(void (*callback)())
+{
+    g_buttonCallback = callback;
 }
 
 // ###
-// Platform Declarations
+// Add a button (call after platform_create_window)
+//   onClick runs when the button is clicked, it can be a function or a lambda
 // ###
-bool platform_create_window(int width, int height, const char* title);
-void platform_update_window();
-bool platform_is_running();
+int platform_add_button(const char* label, int x, int y, int w, int h,
+                        std::function<void()> onClick)
+{
+    if (!window) return -1;
+
+    int index = (int)g_buttonCallbacks.size();
+    g_buttonCallbacks.push_back(onClick);
+
+    CreateWindowA(
+        "BUTTON", label,
+        WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
+        x, y, w, h,
+        window,
+        (HMENU)(INT_PTR)(BUTTON_ID_BASE + index),
+        GetModuleHandleA(0),
+        NULL
+    );
+
+    return index;
+}
 
 // ###
 // Windows Platform
 // ###
-#define ID_BUTTON_TEST 1
-
 LRESULT CALLBACK windows_window_callback(
-    HWND window, UINT msg, WPARAM wParam, LPARAM lParam)
+    HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
 
-        case WM_CREATE: {
-            CreateWindowA(
-                "BUTTON", "Click me",
-                WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
-                20, 20, 120, 30,
-                window,
-                (HMENU)(INT_PTR)ID_BUTTON_TEST,
-                GetModuleHandleA(0),
-                NULL
-            );
-            return 0;
-        }
         case WM_COMMAND: {
-            if (LOWORD(wParam) == ID_BUTTON_TEST) {
-                if (button_callback) {
-                    button_callback();
+            int index = (int)LOWORD(wParam) - BUTTON_ID_BASE;
+
+            if (HIWORD(wParam) == BN_CLICKED &&
+                index >= 0 && index < (int)g_buttonCallbacks.size()) {
+                if (g_buttonCallbacks[index]) {
+                    g_buttonCallbacks[index]();
                 }
             }
             return 0;
         }
 
         case WM_CLOSE: {
-            DestroyWindow(window);
+            DestroyWindow(hwnd);
             return 0;
         }
 
         case WM_DESTROY: {
+            running = false;
             PostQuitMessage(0);
             return 0;
         }
 
         default:
-            return DefWindowProcA(window, msg, wParam, lParam);
+            return DefWindowProcA(hwnd, msg, wParam, lParam);
     }
 }
 
@@ -73,8 +92,10 @@ bool platform_create_window(int width, int height, const char* title)
     HINSTANCE instance = GetModuleHandleA(0);
 
     WNDCLASSA wc = {};
+    wc.hInstance = instance;
     wc.hIcon = LoadIcon(NULL, IDI_APPLICATION);
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.lpszClassName = title;
     wc.lpfnWndProc = windows_window_callback;
 
@@ -97,6 +118,11 @@ bool platform_create_window(int width, int height, const char* title)
 
     ShowWindow(window, SW_SHOW);
 
+    // Older programs: if they set the single callback, give them their "Click me" button
+    if (g_buttonCallback) {
+        platform_add_button("Click me", 20, 20, 120, 30, g_buttonCallback);
+    }
+
     return true;
 }
 
@@ -106,23 +132,17 @@ bool platform_create_window(int width, int height, const char* title)
 void platform_update_window()
 {
     MSG msg;
-
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
-
         if (msg.message == WM_QUIT) {
             running = false;
-            break;
         }
-
         TranslateMessage(&msg);
         DispatchMessageA(&msg);
     }
+    Sleep(1); // don't burn a full CPU core
 }
 
-// ###
-// Check Running State
-// ###
-bool platform_is_running() {
+bool platform_is_running()
+{
     return running;
 }
-
