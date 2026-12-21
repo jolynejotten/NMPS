@@ -1,24 +1,11 @@
 // COPIED FROM Cakez Youtube Channel
-
 #pragma once
-
 #include <stdio.h>
-
-// This is to get malloc
-#include <stdlib.h>
-
-// This is to get memset
-#include <string.h>
-
-// Used to get the edit timestamp of files
-#include <sys/stat.h>
-
-// Obvious right?
+#include <stdlib.h> // This is to get malloc
+#include <string.h> // This is to get memset
+#include <sys/stat.h> // Used to get the edit timestamp of files
 #include <math.h>
 
-// #############################################################################
-//                           Constants
-// #############################################################################
 // WAV Files
 constexpr int NUM_CHANNELS = 2;
 constexpr int SAMPLE_RATE = 44100;
@@ -49,8 +36,7 @@ constexpr int SAMPLE_RATE = 44100;
 // #############################################################################
 //                           Logging
 // #############################################################################
-enum TextColor
-{  
+enum TextColor{  
   TEXT_COLOR_BLACK,
   TEXT_COLOR_RED,
   TEXT_COLOR_GREEN,
@@ -71,10 +57,8 @@ enum TextColor
 };
 
 template <typename ...Args>
-void _log(const char* prefix, const char* msg, TextColor textColor, Args... args)
-{
-  static const char* TextColorTable[TEXT_COLOR_COUNT] = 
-  {    
+void _log(const char* prefix, const char* msg, TextColor textColor, Args... args) {
+  static const char* TextColorTable[TEXT_COLOR_COUNT] ={    
     "\x1b[30m", // TEXT_COLOR_BLACK
     "\x1b[31m", // TEXT_COLOR_RED
     "\x1b[32m", // TEXT_COLOR_GREEN
@@ -109,7 +93,7 @@ void _log(const char* prefix, const char* msg, TextColor textColor, Args... args
 #define SM_ASSERT(x, msg, ...)    \
 {                                 \
   if(!(x))                        \
-  {                               \
+    {                             \
     SM_ERROR(msg, ##__VA_ARGS__); \
     DEBUG_BREAK();                \
     SM_ERROR("Assertion HIT!")    \
@@ -120,14 +104,12 @@ void _log(const char* prefix, const char* msg, TextColor textColor, Args... args
 //                           Array
 // #############################################################################
 template<typename T, int N>
-struct Array
-{
+struct Array{
   static constexpr int maxElements = N;
   int count = 0;
   T elements[N];
 
-  T& operator[](int idx)
-  {
+  T& operator[](int idx){
     SM_ASSERT(idx >= 0, "idx negative!");
     SM_ASSERT(idx < count, "Idx out of bounds!");
     return elements[idx];
@@ -140,66 +122,48 @@ struct Array
     return count++;
   }
 
-  void remove_idx_and_swap(int idx)
-  {
+  void remove_idx_and_swap(int idx){
     SM_ASSERT(idx >= 0, "idx negative!");
     SM_ASSERT(idx < count, "idx out of bounds!");
     elements[idx] = elements[--count];
   }
 
-  void clear()
-  {
-    count = 0;
-  }
+  void clear(){ count = 0; }
 
-  bool is_full()
-  {
-    return count == N;
-  }
+  bool is_full() { return count == N; }
 };
 
 // #############################################################################
 //                           Bump Allocator
 // #############################################################################
-struct BumpAllocator
-{
+struct BumpAllocator{ 
   size_t capacity;
   size_t used;
   char* memory;
 };
 
-BumpAllocator make_bump_allocator(size_t size)
-{
+BumpAllocator make_bump_allocator(size_t size){
   BumpAllocator ba = {};
   
   ba.memory = (char*)malloc(size);
-  if(ba.memory)
-  {
+  if(ba.memory){
     ba.capacity = size;
     memset(ba.memory, 0, size); // Sets the memory to 0
-  }
-  else
-  {
-    SM_ASSERT(false, "Failed to allocate Memory!");
-  }
+  } 
+  else { SM_ASSERT(false, "Failed to allocate Memory!");}
 
   return ba;
 }
 
-char* bump_alloc(BumpAllocator* bumpAllocator, size_t size)
-{
+char* bump_alloc(BumpAllocator* bumpAllocator, size_t size) {
   char* result = nullptr;
 
   size_t allignedSize = (size + 7) & ~ 7; // This makes sure the first 4 bits are 0 
-  if(bumpAllocator->used + allignedSize <= bumpAllocator->capacity)
-  {
+  if(bumpAllocator->used + allignedSize <= bumpAllocator->capacity){
     result = bumpAllocator->memory + bumpAllocator->used;
     bumpAllocator->used += allignedSize;
   }
-  else
-  {
-    SM_ASSERT(false, "BumpAllocator is full");
-  }
+  else { SM_ASSERT(false, "BumpAllocator is full"); }
 
   return result;
 }
@@ -207,35 +171,28 @@ char* bump_alloc(BumpAllocator* bumpAllocator, size_t size)
 // #############################################################################
 //                           File I/O
 // #############################################################################
-long long get_timestamp(const char* file)
-{
+long long get_timestamp(const char* file){
   struct stat file_stat = {};
   stat(file, &file_stat);
   return file_stat.st_mtime;
 }
 
-bool file_exists(const char* filePath)
-{
+bool file_exists(const char* filePath){
   SM_ASSERT(filePath, "No filePath supplied!");
 
   auto file = fopen(filePath, "rb");
-  if(!file)
-  {
-    return false;
-  }
+  if(!file) { return false; }
   fclose(file);
 
   return true;
 }
 
-long get_file_size(const char* filePath)
-{
+long get_file_size(const char* filePath){
   SM_ASSERT(filePath, "No filePath supplied!");
 
   long fileSize = 0;
   auto file = fopen(filePath, "rb");
-  if(!file)
-  {
+  if(!file){
     SM_ERROR("Failed opening File: %s", filePath);
     return 0;
   }
@@ -253,16 +210,14 @@ long get_file_size(const char* filePath)
 * memory and therefore want more control over where it 
 * is allocated
 */
-char* read_file(const char* filePath, int* fileSize, char* buffer)
-{
+char* read_file(const char* filePath, int* fileSize, char* buffer){
   SM_ASSERT(filePath, "No filePath supplied!");
   SM_ASSERT(fileSize, "No fileSize supplied!");
   SM_ASSERT(buffer, "No buffer supplied!");
 
   *fileSize = 0;
   auto file = fopen(filePath, "rb");
-  if(!file)
-  {
+  if(!file){
     SM_ERROR("Failed opening File: %s", filePath);
     return nullptr;
   }
@@ -279,13 +234,11 @@ char* read_file(const char* filePath, int* fileSize, char* buffer)
   return buffer;
 }
 
-char* read_file(const char* filePath, int* fileSize, BumpAllocator* bumpAllocator)
-{
+char* read_file(const char* filePath, int* fileSize, BumpAllocator* bumpAllocator){
   char* file = nullptr;
   long fileSize2 = get_file_size(filePath);
 
-  if(fileSize2)
-  {
+  if(fileSize2){
     char* buffer = bump_alloc(bumpAllocator, fileSize2 + 1);
 
     file = read_file(filePath, fileSize, buffer);
@@ -294,13 +247,11 @@ char* read_file(const char* filePath, int* fileSize, BumpAllocator* bumpAllocato
   return file; 
 }
 
-void write_file(const char* filePath, char* buffer, int size)
-{
+void write_file(const char* filePath, char* buffer, int size){
   SM_ASSERT(filePath, "No filePath supplied!");
   SM_ASSERT(buffer, "No buffer supplied!");
   auto file = fopen(filePath, "wb");
-  if(!file)
-  {
+  if(!file){
     SM_ERROR("Failed opening File: %s", filePath);
     return;
   }
@@ -309,21 +260,18 @@ void write_file(const char* filePath, char* buffer, int size)
   fclose(file);
 }
 
-bool copy_file(const char* fileName, const char* outputName, char* buffer)
-{
+bool copy_file(const char* fileName, const char* outputName, char* buffer){
   int fileSize = 0;
   char* data = read_file(fileName, &fileSize, buffer);
 
   auto outputFile = fopen(outputName, "wb");
-  if(!outputFile)
-  {
+  if(!outputFile){
     SM_ERROR("Failed opening File: %s", outputName);
     return false;
   }
 
   int result = fwrite(data, sizeof(char), fileSize, outputFile);
-  if(!result)
-  {
+  if(!result){
     SM_ERROR("Failed opening File: %s", outputName);
     return false;
   }
@@ -333,13 +281,11 @@ bool copy_file(const char* fileName, const char* outputName, char* buffer)
   return true;
 }
 
-bool copy_file(const char* fileName, const char* outputName, BumpAllocator* bumpAllocator)
-{
+bool copy_file(const char* fileName, const char* outputName, BumpAllocator* bumpAllocator){
   char* file = 0;
   long fileSize2 = get_file_size(fileName);
 
-  if(fileSize2)
-  {
+  if(fileSize2){
     char* buffer = bump_alloc(bumpAllocator, fileSize2 + 1);
 
     return copy_file(fileName, outputName, buffer);
@@ -351,162 +297,89 @@ bool copy_file(const char* fileName, const char* outputName, BumpAllocator* bump
 // #############################################################################
 //                           Math stuff
 // #############################################################################
-int sign(int x)
-{
-  return (x >= 0)? 1 : -1;
-}
+int sign(int x){ return (x >= 0)? 1 : -1; }
 
-float sign(float x)
-{
-  return (x >= 0.0f)? 1.0f : -1.0f;
-}
+float sign(float x){ return (x >= 0.0f)? 1.0f : -1.0f;}
 
-int min(int a, int b)
-{
-  return (a < b)? a : b;
-}
+int min(int a, int b){ return (a < b)? a : b;}
 
-int max(int a, int b)
-{
-  return (a > b)? a : b;
-}
+int max(int a, int b){ return (a > b)? a : b;}
 
-long long max(long long a, long long b)
-{
-  if(a > b)
-  {
-    return a;
-  }
-
+long long max(long long a, long long b){
+  if(a > b){ return a; }
   return b;
 }
 
-float max(float a, float b)
-{
-  if(a > b)
-  {
-    return a;
-  }
-
+float max(float a, float b){
+  if(a > b){ return a; }
   return b;
 }
 
-float min(float a, float b)
-{
-  if(a < b)
-  {
-    return a;
-  }
-
+float min(float a, float b){
+  if(a < b){ return a; }
   return b;
 }
 
-float approach(float current, float target, float increase)
-{
-  if(current < target)
-  {
-    return min(current + increase, target);
-  }
+float approach(float current, float target, float increase){
+  if(current < target){ return min(current + increase, target); }
   return max(current - increase, target);
 }
 
-float lerp(float a, float b, float t)
-{
-  return a + (b - a) * t;
-}
+float lerp(float a, float b, float t){ return a + (b - a) * t; }
 
-struct Vec2
-{
+struct Vec2{
   float x;
   float y;
 
-  Vec2 operator/(float scalar)
-  {
-    return {x / scalar, y / scalar};
-  }
+  Vec2 operator/(float scalar){ return {x / scalar, y / scalar}; }
 
-  Vec2 operator*(float scalar)
-  {
-    return {x * scalar, y * scalar};
-  }
+  Vec2 operator*(float scalar){ return {x * scalar, y * scalar}; }
 
-  Vec2 operator-(Vec2 other)
-  {
-    return {x - other.x, y - other.y};
-  }
+  Vec2 operator-(Vec2 other){ return {x - other.x, y - other.y}; }
 
-  operator bool()
-  {
-    return x != 0.0f && y != 0.0f;
-  }
+  operator bool(){ return x != 0.0f && y != 0.0f; }
 };
 
-struct IVec2
-{
+struct IVec2{
   int x;
   int y;
 
-  IVec2 operator-(IVec2 other)
-  {
-    return {x - other.x, y - other.y};
-  }
+  IVec2 operator-(IVec2 other){ return {x - other.x, y - other.y}; }
 
-  IVec2& operator-=(int value)
-  {
-    x -= value; 
-    y -= value;
-    return *this;
-  }
+  IVec2& operator-=(int value){ x -= value; y -= value; return *this; }
 
-  IVec2& operator+=(int value)
-  {
-    x += value; 
-    y += value;
-    return *this;
-  }
+  IVec2& operator+=(int value){ x += value; y += value; return *this; }
 
-  IVec2 operator/(int scalar)
-  {
-    return {x / scalar, y / scalar};
-  }
+  IVec2 operator/(int scalar){ return {x / scalar, y / scalar}; }
 };
 
-Vec2 vec_2(IVec2 v)
-{
-  return Vec2{(float)v.x, (float)v.y};
-}
+Vec2 vec_2(IVec2 v){ return Vec2{(float)v.x, (float)v.y}; }
 
-Vec2 lerp(Vec2 a, Vec2 b, float t)
-{
+Vec2 lerp(Vec2 a, Vec2 b, float t){
   Vec2 result;
   result.x = lerp(a.x, b.x, t);
   result.y = lerp(a.y, b.y, t);
   return result;
 }
 
-IVec2 lerp(IVec2 a, IVec2 b, float t)
-{
+IVec2 lerp(IVec2 a, IVec2 b, float t){
   IVec2 result;
   result.x = (int)floorf(lerp((float)a.x, (float)b.x, t));
   result.y = (int)floorf(lerp((float)a.y, (float)b.y, t));
   return result;
 }
 
-struct Vec4
-{
-  union
-  {
+struct Vec4{
+  union{
     float values[4];
-    struct
-    {
+    struct{
       float x;
       float y;
       float z;
       float w;
     };
     
-    struct
-    {
+    struct{
       float r;
       float g;
       float b;
@@ -514,24 +387,15 @@ struct Vec4
     };
   };
 
-  float& operator[](int idx)
-  {
-    return values[idx];
-  }
+  float& operator[](int idx){ return values[idx]; }
 
-  bool operator==(Vec4 other)
-  {
-    return x == other.x && y == other.y && z == other.z && w == other.w;
-  }
+  bool operator==(Vec4 other){ return x == other.x && y == other.y && z == other.z && w == other.w; }
 };
 
-struct Mat4
-{
-  union 
-  {
+struct Mat4{
+  union{
     Vec4 values[4];
-    struct
-    {
+    struct{
       float ax;
       float bx;
       float cx;
@@ -554,14 +418,10 @@ struct Mat4
     };
   };
 
-  Vec4& operator[](int col)
-  {
-    return values[col];
-  }
+  Vec4& operator[](int col){ return values[col]; }
 };
 
-Mat4 orthographic_projection(float left, float right, float top, float bottom)
-{
+Mat4 orthographic_projection(float left, float right, float top, float bottom){
   Mat4 result = {};
   result.aw = -(right + left) / (right - left);
   result.bw = (top + bottom) / (top - bottom);
@@ -574,41 +434,33 @@ Mat4 orthographic_projection(float left, float right, float top, float bottom)
   return result;
 }
 
-struct Rect
-{
+struct Rect{
   Vec2 pos;
   Vec2 size;
 };
 
-struct IRect
-{
+struct IRect{
   IVec2 pos;
   IVec2 size;
 };
 
-bool point_in_rect(Vec2 point, Rect rect)
-{
+bool point_in_rect(Vec2 point, Rect rect){
   return (point.x >= rect.pos.x &&
           point.x <= rect.pos.x + rect.size.x &&
           point.y >= rect.pos.y &&
           point.y <= rect.pos.y + rect.size.y);
 }
 
-bool point_in_rect(Vec2 point, IRect rect)
-{
+bool point_in_rect(Vec2 point, IRect rect){
   return (point.x >= rect.pos.x &&
           point.x <= rect.pos.x + rect.size.x &&
           point.y >= rect.pos.y &&
           point.y <= rect.pos.y + rect.size.y);
 }
 
-bool point_in_rect(IVec2 point, IRect rect)
-{
-  return point_in_rect(vec_2(point), rect);
-}
+bool point_in_rect(IVec2 point, IRect rect){ return point_in_rect(vec_2(point), rect);}
 
-bool rect_collision(IRect a, IRect b)
-{
+bool rect_collision(IRect a, IRect b){
   return a.pos.x < b.pos.x  + b.size.x && // Collision on Left of a and right of b
          a.pos.x + a.size.x > b.pos.x  && // Collision on Right of a and left of b
          a.pos.y < b.pos.y  + b.size.y && // Collision on Bottom of a and Top of b
@@ -630,8 +482,7 @@ bool rect_collision(IRect a, IRect b)
 // we are ASSUMING!!!! That we have a "Riff Chunk"
 // followed by a "Format Chunk" followed by a
 // "Data Chunk", this CAN! be wrong ofcourse
-struct WAVHeader
-{
+struct WAVHeader{
   // Riff Chunk
 	unsigned int riffChunkId;
 	unsigned int riffChunkSize;
@@ -652,21 +503,18 @@ struct WAVHeader
 	unsigned int dataChunkSize;
 };
 
-struct WAVFile
-{
+struct WAVFile{
 	WAVHeader header;
 	char dataBegin;
 };
 
-WAVFile* load_wav(char* path, BumpAllocator* bumpAllocator)
-{
+WAVFile* load_wav(char* path, BumpAllocator* bumpAllocator){
 	int fileSize = 0;
 	WAVFile* wavFile = (WAVFile*)read_file(path, &fileSize, bumpAllocator);
-	if(!wavFile) 
-  { 
+	if(!wavFile){ 
     SM_ASSERT(0, "Failed to load Wave File: %s", path);
     return nullptr;
-  }
+    }
 
 	SM_ASSERT(wavFile->header.numChannels == NUM_CHANNELS, 
             "We only support 2 channels for now!");
@@ -688,21 +536,3 @@ constexpr Vec4 COLOR_GREEN = {0.0f, 1.0f, 0.0f, 1.0f};
 constexpr Vec4 COLOR_BLUE = {0.0f, 0.0f, 1.0f, 1.0f};
 constexpr Vec4 COLOR_YELLOW = {1.0f, 1.0f, 0.0f, 1.0f};
 constexpr Vec4 COLOR_BLACK = {0.0f, 0.0f, 0.0f, 1.0};
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

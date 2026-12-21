@@ -25,19 +25,11 @@ bool BuildProgram(const fs::path& cpp);
 void RunProgram(const fs::path& cpp);
 void LaunchProgram(const fs::path& address);
 
-// ###
-// Program Globals
-// ###
 fs::path address_nsc; // Nymera Smart Connections
 fs::path address_nce; // Nymera Car Engine
 
-// ###
-// Program Manager
-// ###
-
 // Locate NMPS executable folder
-fs::path exeFolder()
-{
+fs::path exeFolder(){
     char buf[MAX_PATH];
 
     GetModuleFileNameA(NULL, buf, MAX_PATH);
@@ -46,8 +38,7 @@ fs::path exeFolder()
 }
 
 // Locate a specific program
-fs::path findFile(const string& folderName, const string& fileName)
-{
+fs::path findFile(const string& folderName, const string& fileName){
     fs::path p = exeFolder() / "Programs" / folderName / fileName;
 
     if (fs::exists(p)) return p;
@@ -56,8 +47,7 @@ fs::path findFile(const string& folderName, const string& fileName)
 }
 
 // Find available programs
-void BootPrograms()
-{
+void BootPrograms(){
     address_nsc = findFile("NSC", "nsc.cpp");
     if (!address_nsc.empty()) cout << "NSC - Booted" << endl;
     else  cout << "NSC - Not Found" << endl;
@@ -67,11 +57,10 @@ void BootPrograms()
     else  cout << "NCE - Not Found" << endl;
 }
 
-bool showConsole = false;   // true = cmd windows and printed text, false = hidden
+bool showConsole = false;
 
 // Runs a command. Hidden when showConsole is false.
-int run_cmd(const string& c)
-{
+int run_cmd(const string& c){
     if (showConsole) return system(c.c_str());
 
     string full = "cmd.exe /c " + c;
@@ -92,12 +81,11 @@ int run_cmd(const string& c)
 }
 
 // Build program
-bool BuildProgram(const fs::path& cpp)
-{
+bool BuildProgram(const fs::path& cpp){
     fs::path exe = cpp;
     exe.replace_extension(".exe");
 
-    // Close the old instance so the exe isn't locked
+    // Close the old instance
     string kill = "taskkill /F /IM \"" + exe.filename().string() + "\" >nul 2>&1";
     run_cmd(kill);
 
@@ -111,9 +99,7 @@ bool BuildProgram(const fs::path& cpp)
     return run_cmd(cmd) == 0;
 }
 
-// Run program
-void RunProgram(const fs::path& cpp)
-{
+void RunProgram(const fs::path& cpp){
     fs::path exe = cpp;
     exe.replace_extension(".exe");
 
@@ -122,9 +108,7 @@ void RunProgram(const fs::path& cpp)
     run_cmd(cmd);
 }
 
-// Launch program
-void LaunchProgram(const fs::path& address)
-{
+void LaunchProgram(const fs::path& address){
     if (address.empty()) { 
         cout << "Not found." << endl;
         return;
@@ -132,12 +116,8 @@ void LaunchProgram(const fs::path& address)
 
     cout << "Building..." << endl;
 
-    if (BuildProgram(address)) {
-        RunProgram(address);
-    }
-    else {
-        cout << "Build failed." << endl;
-    }
+    if (BuildProgram(address)) { RunProgram(address); }
+    else { cout << "Build failed." << endl; }
 }
 
 void launch_nsc_button(){
@@ -152,11 +132,7 @@ void launch_nce_button(){
     sound_play(sound_blip());
 }
 
-// ###
-// Main
-// ###
-int main()
-{
+int main(){
     if (!platform_create_window(1200, 720, "NMPS")) return 1;
 
     platform_add_button("Launch NSC", 20, 20, 160, 30, launch_nsc_button);

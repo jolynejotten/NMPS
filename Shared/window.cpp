@@ -18,10 +18,7 @@ static std::vector<std::function<void()>> g_buttonCallbacks;
 // Old single-button API, kept so older programs keep working
 static void (*g_buttonCallback)() = nullptr;
 
-void platform_set_button_callback(void (*callback)())
-{
-    g_buttonCallback = callback;
-}
+void platform_set_button_callback(void (*callback)()){ g_buttonCallback = callback; }
 
 // ###
 // Add a button (call after platform_create_window)
@@ -67,22 +64,19 @@ static bool theme_settings_path(char* out, size_t size)
     return true;
 }
 
-static void theme_save()
-{
+static void theme_save(){
     char path[MAX_PATH];
     if (theme_settings_path(path, sizeof(path)))
         WritePrivateProfileStringA("Window", "DarkMode", g_dark ? "1" : "0", path);
 }
 
-static bool theme_load()
-{
+static bool theme_load(){
     char path[MAX_PATH];
     if (!theme_settings_path(path, sizeof(path))) return false;
     return GetPrivateProfileIntA("Window", "DarkMode", 0, path) != 0;
 }
 
-void platform_set_dark_mode(bool dark, bool save = true)
-{
+void platform_set_dark_mode(bool dark, bool save = true){
     g_dark = dark;
     g_bgColor = dark ? RGB(30, 30, 30) : RGB(240, 240, 240);
 
@@ -104,15 +98,11 @@ void platform_set_dark_mode(bool dark, bool save = true)
     RedrawWindow(window, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
 }
 
-void platform_toggle_theme()
-{
-    platform_set_dark_mode(!g_dark);           // saves the new choice
-}
+// Saves the new choice
+void platform_toggle_theme(){ platform_set_dark_mode(!g_dark); }
 
-bool platform_is_dark_mode()
-{
-    return g_dark;
-}
+bool platform_is_dark_mode(){ return g_dark; }
+
 // ###
 // Windows Platform
 // ###
@@ -204,8 +194,7 @@ bool platform_create_window(int width, int height, const char* title)
 // ###
 // Update Window
 // ###
-void platform_update_window()
-{
+void platform_update_window(){
     MSG msg;
     while (PeekMessageA(&msg, NULL, 0, 0, PM_REMOVE)) {
         if (msg.message == WM_QUIT) {
@@ -217,7 +206,4 @@ void platform_update_window()
     Sleep(1); // don't burn a full CPU core
 }
 
-bool platform_is_running()
-{
-    return running;
-}
+bool platform_is_running(){ return running;}

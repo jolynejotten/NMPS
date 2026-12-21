@@ -16,9 +16,7 @@ static const int   SOUND_SAMPLE_RATE = 44100;
 static const float SOUND_PI = 3.14159265359f;
 
 // One finished sound: a WAV file kept in memory
-struct Sound {
-    std::vector<unsigned char> wav;
-};
+struct Sound{ std::vector<unsigned char> wav; };
 
 // ###
 // Helpers
@@ -144,8 +142,7 @@ void sound_play(const Sound& s)
     // All voices busy: the sound is dropped
 }
 
-void sound_stop()
-{
+void sound_stop(){
     for (int i = 0; i < SOUND_VOICES; i++) {
         if (g_voices[i].h) waveOutReset(g_voices[i].h);
     }

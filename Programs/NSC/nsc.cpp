@@ -14,8 +14,7 @@ namespace fs = std::filesystem;
 #include "Shared/nymera_lib.h"
 #include "Shared/window.cpp"
 
-int main()
-{
+int main(){
     if (!platform_create_window(1200, 720, "NSC")) return 1;
 
     while (platform_is_running()) {

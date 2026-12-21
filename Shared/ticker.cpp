@@ -7,8 +7,7 @@ struct Ticker {
     std::chrono::steady_clock::time_point last = std::chrono::steady_clock::now();
 
     // Call every loop. Returns true once each time `interval` has passed.
-    bool tick()
-    {
+    bool tick(){
         auto now = std::chrono::steady_clock::now();
         acc += std::chrono::duration<double>(now - last).count();
         last = now;
