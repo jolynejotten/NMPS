@@ -49,6 +49,71 @@ int platform_add_button(const char* label, int x, int y, int w, int h,
 }
 
 // ###
+// Theme (light / dark), saved between runs and shared by every program
+// ###
+static bool g_dark = false;
+static COLORREF g_bgColor = RGB(240, 240, 240);
+
+// C:\Users\<you>\AppData\Roaming\NMPS\settings.ini
+static bool theme_settings_path(char* out, size_t size)
+{
+    char dir[MAX_PATH];
+    DWORD n = GetEnvironmentVariableA("APPDATA", dir, MAX_PATH);
+    if (n == 0 || n >= MAX_PATH) return false;
+
+    snprintf(out, size, "%s\\NMPS", dir);
+    CreateDirectoryA(out, NULL);               // fine if it already exists
+    snprintf(out, size, "%s\\NMPS\\settings.ini", dir);
+    return true;
+}
+
+static void theme_save()
+{
+    char path[MAX_PATH];
+    if (theme_settings_path(path, sizeof(path)))
+        WritePrivateProfileStringA("Window", "DarkMode", g_dark ? "1" : "0", path);
+}
+
+static bool theme_load()
+{
+    char path[MAX_PATH];
+    if (!theme_settings_path(path, sizeof(path))) return false;
+    return GetPrivateProfileIntA("Window", "DarkMode", 0, path) != 0;
+}
+
+void platform_set_dark_mode(bool dark, bool save = true)
+{
+    g_dark = dark;
+    g_bgColor = dark ? RGB(30, 30, 30) : RGB(240, 240, 240);
+
+    if (save) theme_save();
+    if (!window) return;
+
+    // Dark title bar (Windows 10 2004 and newer)
+    typedef HRESULT (WINAPI *DwmSetAttrFn)(HWND, DWORD, LPCVOID, DWORD);
+    HMODULE dwm = LoadLibraryA("dwmapi.dll");
+    if (dwm) {
+        DwmSetAttrFn fn = (DwmSetAttrFn)GetProcAddress(dwm, "DwmSetWindowAttribute");
+        if (fn) {
+            BOOL v = dark ? TRUE : FALSE;
+            fn(window, 20, &v, sizeof(v));
+        }
+        FreeLibrary(dwm);
+    }
+
+    RedrawWindow(window, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_ALLCHILDREN);
+}
+
+void platform_toggle_theme()
+{
+    platform_set_dark_mode(!g_dark);           // saves the new choice
+}
+
+bool platform_is_dark_mode()
+{
+    return g_dark;
+}
+// ###
 // Windows Platform
 // ###
 LRESULT CALLBACK windows_window_callback(
@@ -71,6 +136,15 @@ LRESULT CALLBACK windows_window_callback(
         case WM_CLOSE: {
             DestroyWindow(hwnd);
             return 0;
+        }
+        case WM_ERASEBKGND: {
+            HDC dc = (HDC)wParam;
+            RECT r;
+            GetClientRect(hwnd, &r);
+            HBRUSH brush = CreateSolidBrush(g_bgColor);
+            FillRect(dc, &r, brush);
+            DeleteObject(brush);
+            return 1;
         }
 
         case WM_DESTROY: {
@@ -116,6 +190,7 @@ bool platform_create_window(int width, int height, const char* title)
     if (window == NULL)
         return false;
 
+    platform_set_dark_mode(theme_load(), false); // restore the saved theme
     ShowWindow(window, SW_SHOW);
 
     // Older programs: if they set the single callback, give them their "Click me" button

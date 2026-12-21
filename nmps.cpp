@@ -1,7 +1,6 @@
 #include <iostream>
 #include <string>
 #include <filesystem>
-#include <cstdlib>
 
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -61,11 +60,35 @@ void BootPrograms()
 {
     address_nsc = findFile("NSC", "nsc.cpp");
     if (!address_nsc.empty()) cout << "NSC - Booted" << endl;
-    else cout << "NSC - Not Found" << endl;
+    else  cout << "NSC - Not Found" << endl;
 
     address_nce = findFile("NCE", "nce.cpp");
     if(!address_nce.empty()) cout << "NCE - Booted" << endl;
-    else cout << "NCE - Not Found" << endl;
+    else  cout << "NCE - Not Found" << endl;
+}
+
+bool showConsole = false;   // true = cmd windows and printed text, false = hidden
+
+// Runs a command. Hidden when showConsole is false.
+int run_cmd(const string& c)
+{
+    if (showConsole) return system(c.c_str());
+
+    string full = "cmd.exe /c " + c;
+    STARTUPINFOA si = {};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi = {};
+
+    if (!CreateProcessA(NULL, full.data(), NULL, NULL, FALSE,
+                         CREATE_NO_WINDOW, NULL, NULL, &si, &pi))
+        return -1;
+
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD code = 0;
+    GetExitCodeProcess(pi.hProcess, &code);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    return (int)code;
 }
 
 // Build program
@@ -76,15 +99,16 @@ bool BuildProgram(const fs::path& cpp)
 
     // Close the old instance so the exe isn't locked
     string kill = "taskkill /F /IM \"" + exe.filename().string() + "\" >nul 2>&1";
-    system(kill.c_str());
+    run_cmd(kill);
 
     // -I lets programs write #include "Shared/window.cpp"
     string cmd = "g++ -g -std=gnu++17 \"" + cpp.string() +
                  "\" -I \"" + exeFolder().string() +
                  "\" -o \"" + exe.string() +
                  "\" -luser32 -lgdi32 -lwinmm";
+    if(!showConsole) cmd += " -mwindows";
 
-    return system(cmd.c_str()) == 0;
+    return run_cmd(cmd) == 0;
 }
 
 // Run program
@@ -95,7 +119,7 @@ void RunProgram(const fs::path& cpp)
 
     string cmd = "start \"\" \"" + exe.string() + "\"";
 
-    system(cmd.c_str());
+    run_cmd(cmd);
 }
 
 // Launch program
@@ -139,6 +163,8 @@ int main()
     platform_add_button("Launch NCE", 20, 60, 160, 30, launch_nce_button);
 
     BootPrograms();
+    
+    platform_add_button("Theme", 20, 100, 160, 30, platform_toggle_theme);
 
     while (platform_is_running()) {
         platform_update_window();

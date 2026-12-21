@@ -7,6 +7,7 @@
 #include <functional>
 #include <cmath>
 #include <cstring>
+#include <cstdlib>
 
 // ###
 // Sound Types
@@ -172,18 +173,39 @@ Sound& sound_blip()
 
 Sound& sound_kick()
 {
-    static Sound s = sound_create(0.06f, [](float t) {
-        const float startFreq = 150.0f;
-        const float endFreq   = 45.0f;
-        const float sweep     = 30.0f;   // how fast the pitch falls
-        const float decay     = 7.0f;    // how fast the volume dies
+    static Sound s = sound_create(0.09f, [](float t) {
+        const float startFreq = 110.0f;   // low start, less "pit"
+        const float endFreq   = 50.0f;    // the boom
+        const float sweep     = 60.0f;    // fast drop, done in about 0.05 s
+        const float decay     = 55.0f;    // 5 / duration, silent right at the end
+        const float drive     = 3.0f;     // distortion: more = tougher
 
-        // phase = the integral of the falling frequency
         float phase = 2 * SOUND_PI * (endFreq * t +
                       (startFreq - endFreq) * (1.0f - expf(-sweep * t)) / sweep);
 
-        float amp = expf(-decay * t);
-        return sinf(phase) * amp;
-    }, 1.0f);
+        // fundamental + octave for body, then squash it
+        float body = sinf(phase) + 0.4f * sinf(2 * phase);
+        return tanhf(drive * body) * expf(-decay * t);
+    }, 0.25f);
+    return s;
+}
+
+Sound& sound_buzz()
+{
+    static Sound s = sound_create(0.12f, [](float t) {
+        const float freq  = 80.0f;    // lower = less raspy
+        const float decay = 40.0f;    // 5 / duration
+        const float drive = 1.2f;     // was 2.0, less distortion
+
+        float p = 2 * SOUND_PI * freq * t;
+
+        // a few harmonics, each quieter than the last (a saw has them all)
+        float tone = sinf(p) + 0.45f * sinf(2 * p) + 0.2f * sinf(3 * p);
+
+        float noise = (rand() / (float)RAND_MAX) * 2.0f - 1.0f;
+        float v = 0.9f * tone + 0.03f * noise;   // noise was 0.2, now a hint
+
+        return tanhf(drive * v) * expf(-decay * t);
+    }, 0.14f);
     return s;
 }
