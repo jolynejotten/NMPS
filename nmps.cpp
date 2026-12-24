@@ -25,8 +25,10 @@ bool BuildProgram(const fs::path& cpp);
 void RunProgram(const fs::path& cpp);
 void LaunchProgram(const fs::path& address);
 
+
 fs::path address_nsc; // Nymera Smart Connections
 fs::path address_nce; // Nymera Car Engine
+fs::path address_nxa; // Nymera Xeno Archive
 
 // Locate NMPS executable folder
 fs::path exeFolder(){
@@ -132,11 +134,18 @@ void launch_nce_button(){
     sound_play(sound_blip());
 }
 
+void launch_nxa_button(){
+    LaunchProgram(address_nxa);
+    SM_TRACE("NXA - LAUNCHED");
+    sound_play(sound_blip());
+}
+
 int main(){
     if (!platform_create_window(1200, 720, "NMPS")) return 1;
 
     platform_add_button("Launch NSC", 20, 20, 160, 30, launch_nsc_button);
     platform_add_button("Launch NCE", 20, 60, 160, 30, launch_nce_button);
+    platform_add_button("Launch NXA", 20, 100, 160, 30, launch_nxa_button); 
 
     BootPrograms();
     
