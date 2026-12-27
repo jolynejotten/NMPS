@@ -1,18 +1,4 @@
-//obsClient_.SetCurrent ProgramScene("Gaming")
-
-#include <iostream>
-#include <string>
-#include <filesystem>
-#include <cstdlib>
-
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-
-using namespace std;
-namespace fs = std::filesystem;
-
-#include "Shared/nymera_lib.h"
-#include "Shared/ui.cpp"
+#include "Nymera\nymera.h"
 
 int main(){
     if (!platform_create_window(1200, 720, "NSC")) return 1;
@@ -23,3 +9,4 @@ int main(){
 
     return 0;
 }
+

@@ -1,17 +1,14 @@
-
 #pragma once
 
 // ==========================================
 // Windows Configuration
 // ==========================================
-
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 
 // ==========================================
 // System Libraries
 // ==========================================
-
 #include <windows.h>
 #include <mmsystem.h>
 
@@ -27,29 +24,27 @@
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
+#include <sstream> // Added for nxa.cpp stringstream support
 
 // ==========================================
 // Namespace Shortcuts
 // ==========================================
-
+using namespace std;
 namespace fs = std::filesystem;
 
 // ==========================================
 // Type Aliases
 // ==========================================
-
 using Str  = std::string;
 using Strs = std::vector<Str>;
 
 // ==========================================
 // Nymera Components
 // ==========================================
-
 #include "ui.h"
+#include "ui.cpp"
 #include "ticker.cpp"
 #include "sound.cpp"
+#include "boot.cpp"
 
-// Add other component headers here
-// #include "sound.h"
-// #include "ticker.h"
 

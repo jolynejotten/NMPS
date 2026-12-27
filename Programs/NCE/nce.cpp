@@ -1,20 +1,4 @@
-#include <iostream>
-#include <string>
-#include <filesystem>
-#include <cmath>
-#include <cstdlib>
-#include <cstring>
-
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-
-using namespace std;
-namespace fs = std::filesystem;
-
-#include "Shared/nymera_lib.h"
-#include "Shared/ui.cpp"
-#include "Shared/ticker.cpp"
-#include "Shared/sound.cpp"
+#include "Nymera\nymera.h"
 
 bool soundKick = false;
 bool soundBuzz = false;
@@ -38,3 +22,4 @@ int main(){
 
     return 0;
 }
+

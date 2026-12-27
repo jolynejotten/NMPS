@@ -1,29 +1,10 @@
-#pragma once
-#define WIN32_LEAN_AND_MEAN
-// Includes
-#include <windows.h>
-#include <cstdio>
-#include <vector>
-#include <functional>
-#include <string>
-
-// Nymera Libraries
-#include <ui.h>
-
-using Fn = std::function<void()>;
+#include "ui.h"
 
 // ###
 // Page types: a Page is a list of Items, an Item is one thing on the screen
 //   x, y, w, h are fractions of the window (0.0 to 1.0), not pixels
 // ###
-struct Item {
-    enum class Type { Button, Text, TextBox, Input, InputBox } type;
-    std::string text;
-    float x, y, w, h;
-    Fn onClick;                      // only buttons use it
-};
-
-using Page = std::vector<Item>;
+// (Types are defined in ui.h)
 
 // ###
 // Platform Globals
@@ -97,7 +78,6 @@ int platform_add_button(const char* label, int x, int y, int w, int h, Fn onClic
 // ###
 // Pages
 // ###
-
 // Remove everything that is on screen
 void platform_clear_page()
 {
@@ -138,7 +118,6 @@ void platform_switch_page(const Page& page)
 
         // position and size are 0 here, layout_item sets them from the fractions
         switch (it.type) {
-
             case Item::Type::Button: {
                 int index = (int)g_buttonCallbacks.size();
                 g_buttonCallbacks.push_back(it.onClick);
@@ -325,8 +304,7 @@ LRESULT CALLBACK windows_window_callback(
 // ###
 // Create Window
 // ###
-bool platform_create_window(int width, int height, const char* title)
-{
+bool platform_create_window(int width, int height, const char* title){
     HINSTANCE instance = GetModuleHandleA(0);
 
     WNDCLASSA wc = {};
@@ -382,3 +360,4 @@ void platform_update_window(){
 }
 
 bool platform_is_running(){ return running; }
+
