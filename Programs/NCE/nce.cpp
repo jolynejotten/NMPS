@@ -12,7 +12,7 @@ using namespace std;
 namespace fs = std::filesystem;
 
 #include "Shared/nymera_lib.h"
-#include "Shared/window.cpp"
+#include "Shared/ui.cpp"
 #include "Shared/ticker.cpp"
 #include "Shared/sound.cpp"
 

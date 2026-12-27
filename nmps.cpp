@@ -1,36 +1,34 @@
+// System Libraries
 #include <iostream>
 #include <string>
 #include <filesystem>
-
-#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-
+// Nymera Libraries
+#include "Shared/nymera_lib.h"
+#include "Shared/ui.cpp"
+#include "Shared/ui.h"
+#include "Shared/sound.cpp"
+#include "Shared/ticker.cpp"
+// Definitions
+#define WIN32_LEAN_AND_MEAN
 using namespace std;
 namespace fs = std::filesystem;
 
-#include "Shared/nymera_lib.h"
-#include "Shared/window.cpp"
-#include "Shared/sound.cpp"
-#include "Shared/ticker.cpp"
 
-// ###
+
 // Program Manager Declarations
-// ###
 fs::path exeFolder();
 fs::path findFile(const string& folderName, const string& fileName);
-
 void BootPrograms();
-
 bool BuildProgram(const fs::path& cpp);
 void RunProgram(const fs::path& cpp);
 void LaunchProgram(const fs::path& address);
 
-
+// NMPS Programs Locations
 fs::path address_nsc; // Nymera Smart Connections
 fs::path address_nce; // Nymera Car Engine
 fs::path address_nxa; // Nymera Xeno Archive
 
-// Locate NMPS executable folder
 fs::path exeFolder(){
     char buf[MAX_PATH];
 
@@ -39,7 +37,6 @@ fs::path exeFolder(){
     return fs::path(buf).parent_path();
 }
 
-// Locate a specific program
 fs::path findFile(const string& folderName, const string& fileName){
     fs::path p = exeFolder() / "Programs" / folderName / fileName;
 
@@ -48,7 +45,6 @@ fs::path findFile(const string& folderName, const string& fileName){
     return fs::path();
 }
 
-// Find available programs
 void BootPrograms(){
     address_nsc = findFile("NSC", "nsc.cpp");
     if (!address_nsc.empty()) cout << "NSC - Booted" << endl;
@@ -57,6 +53,10 @@ void BootPrograms(){
     address_nce = findFile("NCE", "nce.cpp");
     if(!address_nce.empty()) cout << "NCE - Booted" << endl;
     else  cout << "NCE - Not Found" << endl;
+
+    address_nxa = findFile("NXA", "nxa.cpp");
+    if(!address_nxa.empty()) cout << "NXA - Booted" << endl;
+    else  cout << "NXA - Not Found" << endl;
 }
 
 bool showConsole = false;
@@ -82,7 +82,6 @@ int run_cmd(const string& c){
     return (int)code;
 }
 
-// Build program
 bool BuildProgram(const fs::path& cpp){
     fs::path exe = cpp;
     exe.replace_extension(".exe");
@@ -122,30 +121,19 @@ void LaunchProgram(const fs::path& address){
     else { cout << "Build failed." << endl; }
 }
 
-void launch_nsc_button(){
-    LaunchProgram(address_nsc);
-    SM_TRACE("NSC - Launched");
-    sound_play(sound_blip());
-}
+// Button Functions (Start)
 
-void launch_nce_button(){
-    LaunchProgram(address_nce);
-    SM_TRACE("NCE - LAUNCHED");
-    sound_play(sound_blip());
-}
 
-void launch_nxa_button(){
-    LaunchProgram(address_nxa);
-    SM_TRACE("NXA - LAUNCHED");
-    sound_play(sound_blip());
-}
+
+// Button Functuions (End)
+
 
 int main(){
     if (!platform_create_window(1200, 720, "NMPS")) return 1;
 
-    platform_add_button("Launch NSC", 20, 20, 160, 30, launch_nsc_button);
-    platform_add_button("Launch NCE", 20, 60, 160, 30, launch_nce_button);
-    platform_add_button("Launch NXA", 20, 100, 160, 30, launch_nxa_button); 
+    platform_add_button("Launch NSC", 20, 20, 160, 30,[] { LaunchProgram(address_nsc); });
+    platform_add_button("Launch NCE", 20, 60, 160, 30, [] { LaunchProgram(address_nce); });
+    platform_add_button("Launch NXA", 20, 100, 160, 30, [] { LaunchProgram(address_nxa); }); 
 
     BootPrograms();
     

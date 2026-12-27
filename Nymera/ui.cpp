@@ -1,11 +1,14 @@
 #pragma once
-
 #define WIN32_LEAN_AND_MEAN
+// Includes
 #include <windows.h>
 #include <cstdio>
 #include <vector>
 #include <functional>
 #include <string>
+
+// Nymera Libraries
+#include <ui.h>
 
 using Fn = std::function<void()>;
 
