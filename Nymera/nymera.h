@@ -45,6 +45,5 @@ using Strs = std::vector<Str>;
 #include "ui.cpp"
 #include "ticker.cpp"
 #include "sound.cpp"
-#include "boot.cpp"
 
 

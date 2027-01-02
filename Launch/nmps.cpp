@@ -1,4 +1,5 @@
-#include "Nymera\nymera.h"
+#include "../Nymera\nymera.h"
+#include "boot.cpp"
 
 bool showConsole = false;
 
@@ -12,10 +13,10 @@ int main(){
     
     BootPrograms(); 
     
-    platform_add_button("Theme", 20, 100, 160, 30, platform_toggle_theme);
+    platform_add_button("Theme", 20, 140, 160, 30, platform_toggle_theme);
 
     // Reboot Button
-    platform_add_button("REBOOT", 20, 150, 160, 30, [] { reboot(); });
+    platform_add_button("REBOOT", 20, 180, 160, 30, [] { reboot(); });
 
     while (platform_is_running()) {
         platform_update_window();
