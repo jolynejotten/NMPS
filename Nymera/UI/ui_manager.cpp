@@ -6,17 +6,11 @@
 // ###
 static bool running = true;
 
-// Buttons created by the program. Button id = BUTTON_ID_BASE + index.
+// Buttons created by the program. Button id = BUTTON_ID_BASE + position in g_items.
 static const int BUTTON_ID_BASE = 1000;
-static std::vector<Fn> g_buttonCallbacks;
-
-// Old single-button API, kept so older programs keep working
-static void (*g_buttonCallback)() = nullptr;
-
-void platform_set_button_callback(void (*callback)()){ g_buttonCallback = callback; }
 
 // Layout: every item remembers its fractions and is moved when the window resizes
-struct Placed { HWND hwnd; float x, y, w, h; };
+struct Placed { HWND hwnd; float x, y, w, h; Fn onClick; };
 
 // Everything currently on screen (buttons, texts, text boxes)
 static std::vector<Placed> g_items;
@@ -35,8 +29,11 @@ static void layout_all(){ for (const Placed& p : g_items) layout_item(p); }
 int platform_add_button(const char* label, int x, int y, int w, int h, Fn onClick){
     if (!window) return -1;
 
-    int index = (int)g_buttonCallbacks.size();
-    g_buttonCallbacks.push_back(onClick);
+    RECT r;
+    GetClientRect(window, &r);
+    if (r.right <= 0 || r.bottom <= 0) return -1; // e.g. minimized
+
+    int index = (int)g_items.size();
 
     HWND btn = CreateWindowA(
         "BUTTON", label,
@@ -48,15 +45,11 @@ int platform_add_button(const char* label, int x, int y, int w, int h, Fn onClic
         NULL
     );
 
-    if (btn) {
-        RECT r;
-        GetClientRect(window, &r);
-        if (r.right > 0 && r.bottom > 0) {
-            // tracked, so a page switch removes it and a resize moves it
-            g_items.push_back({ btn, (float)x / r.right, (float)y / r.bottom,
-                                     (float)w / r.right, (float)h / r.bottom });
-        }
-    }
+    if (!btn) return -1;
+
+    // tracked, so a page switch removes it and a resize moves it
+    g_items.push_back({ btn, (float)x / r.right, (float)y / r.bottom,
+                             (float)w / r.right, (float)h / r.bottom, onClick });
 
     return index;
 }
@@ -65,7 +58,6 @@ int platform_add_button(const char* label, int x, int y, int w, int h, Fn onClic
 void platform_clear_page(){
     for (const Placed& p : g_items) DestroyWindow(p.hwnd);
     g_items.clear();
-    g_buttonCallbacks.clear();
 }
 
 int platform_item_count(){ return (int)g_items.size(); }
@@ -97,14 +89,11 @@ void platform_switch_page(const Page& page){
         // position and size are 0 here, layout_item sets them from the fractions
         switch (it.type) {
             case Item::Type::Button: {
-                int index = (int)g_buttonCallbacks.size();
-                g_buttonCallbacks.push_back(it.onClick);
-
                 h = CreateWindowA(
                     "BUTTON", it.text.c_str(),
                     WS_CHILD | WS_VISIBLE | BS_PUSHBUTTON,
                     0, 0, 0, 0,
-                    window, (HMENU)(INT_PTR)(BUTTON_ID_BASE + index),
+                    window, (HMENU)(INT_PTR)(BUTTON_ID_BASE + (int)g_items.size()),
                     GetModuleHandleA(0), NULL);
                 break;
             }
@@ -127,6 +116,7 @@ void platform_switch_page(const Page& page){
                     window, NULL, GetModuleHandleA(0), NULL);
                 break;
             }
+
             case Item::Type::Input: {
                 h = CreateWindowA(
                     "EDIT", it.text.c_str(),
@@ -148,26 +138,21 @@ void platform_switch_page(const Page& page){
         }
 
         if (h) {
-            g_items.push_back({ h, it.x, it.y, it.w, it.h });
+            g_items.push_back({ h, it.x, it.y, it.w, it.h, it.onClick });
             layout_item(g_items.back());
         }
     }
 }
 
-// ###
-// Windows Platform
-// ###
-LRESULT CALLBACK windows_window_callback(
-    HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
+LRESULT CALLBACK windows_window_callback( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam){
     switch (msg) {
 
         case WM_COMMAND: {
             int index = (int)LOWORD(wParam) - BUTTON_ID_BASE;
 
             if (HIWORD(wParam) == BN_CLICKED &&
-                index >= 0 && index < (int)g_buttonCallbacks.size()) {
-                Fn fn = g_buttonCallbacks[index];   // copy: the click may switch the page
+                index >= 0 && index < (int)g_items.size()) {
+                Fn fn = g_items[index].onClick;   // copy: the click may switch the page
                 if (fn) fn();
             }
             return 0;
@@ -248,11 +233,6 @@ bool platform_create_window(int width, int height, const char* title){
 
     platform_set_dark_mode(theme_load(), false); // restore the saved theme
     ShowWindow(window, SW_SHOW);
-
-    // Older programs: if they set the single callback, give them their "Click me" button
-    if (g_buttonCallback) {
-        platform_add_button("Click me", 20, 20, 120, 30, g_buttonCallback);
-    }
 
     return true;
 }

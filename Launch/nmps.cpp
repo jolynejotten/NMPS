@@ -1,7 +1,7 @@
 #include "../Nymera\nymera.h"
 #include "boot.cpp"
 
-bool showConsole = false;
+bool showconsole = true;
 
 int main(){
     if (!platform_create_window(1200, 720, "NMPS")) return 1;

@@ -15,7 +15,7 @@ fs::path exeFolder() {
 }
 
 fs::path findFile(const std::string& folderName, const std::string& fileName) {
-    fs::path p = exeFolder() / "Programs" / folderName / fileName;
+    fs::path p = exeFolder().parent_path() / "Programs" / folderName / fileName;
     if (fs::exists(p)) return p;
     return fs::path();
 }
@@ -46,13 +46,21 @@ bool BuildProgram(const fs::path& cpp) {
     std::string kill = "taskkill /F /IM \"" + exe.filename().string() + "\" >nul 2>&1";
     run_cmd(kill);
 
-    std::string cmd = "g++ -g -std=gnu++17 \"" + cpp.string() +
-                 "\" -I \"" + exeFolder().string() +
-                 "\" -o \"" + exe.string() +
-                 "\" -luser32 -lgdi32 -lwinmm -mwindows";
+    fs::path root = exeFolder().parent_path();     // holds Nymera and Programs
+    fs::path log = cpp.parent_path() / "build.log";
 
-    return run_cmd(cmd) == 0;
-}
+    std::string cmd = "g++ -g -std=gnu++17 \"" + cpp.string() +
+                 "\" -I \"" + root.string() +
+                 "\" -o \"" + exe.string() +
+                 "\" -luser32 -lgdi32 -lwinmm -mwindows" +
+                 " > \"" + log.string() + "\" 2>&1";
+
+    bool ok = run_cmd(cmd) == 0;
+    if (ok) {
+        std::error_code ec;
+        fs::remove(log, ec);   // success: delete the log
+    }
+    return ok;}
 
 void RunProgram(const fs::path& cpp) {
     fs::path exe = cpp;
@@ -103,34 +111,25 @@ void LaunchProgram(const fs::path& address) {
 void reboot() {
     std::cout << "Initiating system reboot..." << std::endl;
 
-    // Get the source paths
-    fs::path path_nsc = findFile("NSC", "nsc.cpp");
-    fs::path path_nce = findFile("NCE", "nce.cpp");
-    fs::path path_nxa = findFile("NXA", "nxa.cpp");
     fs::path main_cpp = exeFolder() / "nmps.cpp";
+    fs::path main_exe = main_cpp;
+    main_exe.replace_extension(".exe");   // nmps.exe
 
-    // Construct a chained command string. 
-    // This allows cmd.exe to handle the sequence even after the C++ program dies.
-    // Using '&' allows cmd.exe to execute the sequence even after the C++ app exits.
-    
+    // cmd.exe keeps running this chain after nmps.exe is killed
     std::string cmd = "taskkill /F /IM \"nsc.exe\" >nul 2>&1 & ";
     cmd += "taskkill /F /IM \"nce.exe\" >nul 2>&1 & ";
     cmd += "taskkill /F /IM \"nxa.exe\" >nul 2>&1 & ";
     cmd += "taskkill /F /IM \"nmps.exe\" >nul 2>&1 & ";
-    
-    // Build the main program
-    // Note: .string() is called on the path object only. 
-    // The result of + ".exe" is already a std::string.
-    cmd += "g++ -g -std=gnu++17 \"" + main_cpp.string() + 
-            "\" -I \"" + exeFolder().string() + 
-            "\" -o \"" + (main_cpp.string() + ".exe") + 
-            "\" -luser32 -lgdi32 -lwinmm -mwindows & ";
-            
-    // Start the new program
-    cmd += "start \"\" \"" + (main_cpp.string() + ".exe") + "\"";
 
-    // Execute the chain and exit
+    // Build the main program
+    cmd += "g++ -g -std=gnu++17 \"" + main_cpp.string() +
+           "\" -I \"" + exeFolder().string() +
+           "\" -o \"" + main_exe.string() +
+           "\" -luser32 -lgdi32 -lwinmm -mwindows && ";
+
+    // Start the new program only if the build worked
+    cmd += "start \"\" \"" + main_exe.string() + "\"";
+
     run_cmd(cmd);
     exit(0);
 }
-
