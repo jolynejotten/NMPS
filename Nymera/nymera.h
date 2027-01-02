@@ -41,8 +41,8 @@ using Strs = std::vector<Str>;
 // ==========================================
 // Nymera Components
 // ==========================================
-#include "ui.h"
-#include "ui.cpp"
+#include "UI\ui_manager.h"
+#include "UI\ui_manager.cpp"
 #include "ticker.cpp"
 #include "sound.cpp"
 
